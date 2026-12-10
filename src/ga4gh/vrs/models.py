@@ -262,7 +262,11 @@ class _ValueObject(Entity, ABC):
     """
 
     def __hash__(self) -> int:
-        return encode_canonical_json(self.ga4gh_serialize()).decode("utf-8").__hash__()
+        return (
+            encode_canonical_json(self.ga4gh_serialize(store=False))
+            .decode("utf-8")
+            .__hash__()
+        )
 
     def ga4gh_serialize(self, store: bool = True) -> dict:
         """Serialize the inherent attributes of this object for digest computation.
