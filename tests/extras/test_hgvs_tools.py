@@ -4,6 +4,7 @@ import logging
 
 import hgvs.parser
 import pytest
+from hgvs.dataproviders.seqfetcher import SeqFetcher
 from hgvs.exceptions import HGVSDataNotAvailableError
 
 from ga4gh.vrs import models
@@ -75,14 +76,28 @@ def test_missing_accession_falls_back_unnormalized(
     assert str(var) == f"{accession}:n.10_11insA"  # left as n., not normalized
 
 
-def test_hgvs_fetches_sequences_from_data_proxy(
-    dataproxy, hgvs_cached_data_provider, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # HgvsTools changes the shared provider's fetcher; restore it after this test.
-    seqfetcher = hgvs_cached_data_provider.seqfetcher
-    for attr in ("fetcher", "source"):
-        monkeypatch.setattr(seqfetcher, attr, getattr(seqfetcher, attr))
+@pytest.fixture
+def default_seqfetcher(
+    hgvs_cached_data_provider, monkeypatch: pytest.MonkeyPatch
+) -> SeqFetcher:
+    """Give the shared provider hgvs's default SeqFetcher (NCBI) for one test."""
+    monkeypatch.delenv("HGVS_SEQREPO_DIR", raising=False)
+    monkeypatch.delenv("HGVS_SEQREPO_URL", raising=False)
+    seqfetcher = SeqFetcher()
+    monkeypatch.setattr(hgvs_cached_data_provider, "seqfetcher", seqfetcher)
+    return seqfetcher
 
+
+@pytest.mark.usefixtures("default_seqfetcher")
+def test_hgvs_without_data_proxy_fetches_from_network() -> None:
+    tools = HgvsTools()
+    # hgvs's default goes to NCBI; the blocked socket turns that into a failure.
+    with pytest.raises(pytest.fail.Exception, match="Live connection to"):
+        tools.uta_conn.seqfetcher.fetch_seq("NM_000551.3", 0, 12)
+
+
+@pytest.mark.usefixtures("default_seqfetcher")
+def test_hgvs_fetches_sequences_from_data_proxy(dataproxy) -> None:
     tools = HgvsTools(dataproxy)
     # Sockets are blocked, so this can only come from the local SeqRepo, not NCBI.
     assert tools.uta_conn.seqfetcher.fetch_seq("NM_000551.3", 0, 12) == "CCTCGCCTCCGT"
