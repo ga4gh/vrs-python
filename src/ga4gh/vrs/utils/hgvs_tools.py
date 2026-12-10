@@ -40,27 +40,13 @@ class HgvsTools:
         self.parser = hgvs.parser.Parser()
         self.uta_conn = hgvs.dataproviders.uta.connect()
         if data_proxy is not None:
-            self._fetch_sequences_from(data_proxy)
+            # hgvs fetches sequences from NCBI unless HGVS_SEQREPO_* is set; use the
+            # data proxy instead. fetch_seq still wraps errors in HGVSDataNotAvailableError.
+            self.uta_conn.seqfetcher.fetcher = data_proxy.get_sequence
+            self.uta_conn.seqfetcher.source = "VRS-Python data proxy"
         self.normalizer = hgvs.normalizer.Normalizer(self.uta_conn, validate=True)
         self.variant_mapper = hgvs.variantmapper.VariantMapper(self.uta_conn)
         self.data_proxy = data_proxy
-
-    def _fetch_sequences_from(self, data_proxy: _DataProxy) -> None:
-        """Make hgvs fetch sequences through ``data_proxy``.
-
-        hgvs's UTA data provider fetches sequences with its own ``SeqFetcher``, which
-        uses SeqRepo only if ``HGVS_SEQREPO_DIR`` or ``HGVS_SEQREPO_URL`` is set and
-        otherwise downloads them from NCBI. Only the fetch function and its label are
-        replaced, so ``SeqFetcher.fetch_seq`` still wraps errors in
-        ``HGVSDataNotAvailableError``.
-        """
-
-        def fetch(ac: str, start_i: int | None = None, end_i: int | None = None) -> str:
-            return data_proxy.get_sequence(ac, start_i, end_i)
-
-        seqfetcher = self.uta_conn.seqfetcher
-        seqfetcher.fetcher = fetch
-        seqfetcher.source = f"VRS-Python data proxy ({type(data_proxy).__name__})"
 
     def close(self) -> None:
         """Close resources.
