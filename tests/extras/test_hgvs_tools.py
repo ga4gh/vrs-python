@@ -4,6 +4,7 @@ import logging
 
 import hgvs.parser
 import pytest
+from hgvs.exceptions import HGVSDataNotAvailableError
 
 from ga4gh.vrs import models
 from ga4gh.vrs.utils.hgvs_tools import HgvsTools
@@ -72,3 +73,18 @@ def test_missing_accession_falls_back_unnormalized(
         var = tools._to_sequence_variant(INSERTION, "c", "unused", accession)
     assert f"No data found for accession {accession}" in caplog.text
     assert str(var) == f"{accession}:n.10_11insA"  # left as n., not normalized
+
+
+def test_hgvs_fetches_sequences_from_data_proxy(
+    dataproxy, hgvs_cached_data_provider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # HgvsTools changes the shared provider's fetcher; restore it after this test.
+    seqfetcher = hgvs_cached_data_provider.seqfetcher
+    for attr in ("fetcher", "source"):
+        monkeypatch.setattr(seqfetcher, attr, getattr(seqfetcher, attr))
+
+    tools = HgvsTools(dataproxy)
+    # Sockets are blocked, so this can only come from the local SeqRepo, not NCBI.
+    assert tools.uta_conn.seqfetcher.fetch_seq("NM_000551.3", 0, 12) == "CCTCGCCTCCGT"
+    with pytest.raises(HGVSDataNotAvailableError):
+        tools.uta_conn.seqfetcher.fetch_seq("NM_999999.1")
