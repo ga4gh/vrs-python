@@ -22,10 +22,11 @@ class HgvsTools:
 
     Attributes:
         parser (hgvs.parser.Parser): The HGVS parser object.
-        uta_conn: The UTA (Universal Transcript Archive) connection object.
+        uta_conn: hgvs data provider for transcript alignments from UTA. Its
+            sequences come from ``data_proxy`` when one is given.
         normalizer: The HGVS normalizer object.
         variant_mapper: The HGVS variant mapper object.
-        data_proxy (_DataProxy): The data proxy object.
+        data_proxy (_DataProxy): Sequence data proxy, e.g. ``SeqRepoDataProxy``.
 
     """
 
@@ -34,8 +35,9 @@ class HgvsTools:
     def __init__(self, data_proxy: _DataProxy | None = None) -> None:
         """Initialize object.
 
-        :param data_proxy: GA4GH data proxy instance. When given, hgvs also fetches
-            sequences through it, instead of from NCBI or ``HGVS_SEQREPO_*``.
+        :param data_proxy: Sequence data proxy, e.g. ``SeqRepoDataProxy``. When
+            given, hgvs fetches sequences through it too, so VRS-Python and hgvs
+            use the same sequences.
         """
         self.parser = hgvs.parser.Parser()
         self.uta_conn = hgvs.dataproviders.uta.connect()
