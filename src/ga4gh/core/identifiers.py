@@ -120,7 +120,8 @@ def ga4gh_identify(
     """Return the GA4GH digest-based id for the object, as a CURIE
     (string).  Returns None if object is not identifiable.
 
-    This function has three options for in_place editing of vro.id:
+    This function has three options for in_place editing of ID fields of `vro` and
+    any nested value objects:
     - 'default': the standard identifier update behavior for GA4GH
         identifiable objects, this mode will update the vro.id
         field if the field is empty
