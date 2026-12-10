@@ -309,7 +309,7 @@ class Ga4ghIdentifiableObject(_ValueObject, ABC):
     )
 
     def __lt__(self, other) -> bool:
-        return self.get_or_create_digest() < other.get_or_create_digest()
+        return self.get_or_create_digest(store=False) < other.get_or_create_digest()
 
     @staticmethod
     def is_ga4gh_identifiable() -> bool:
