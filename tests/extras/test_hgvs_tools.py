@@ -1,6 +1,7 @@
 """Tests for ga4gh.vrs.utils.hgvs_tools."""
 
 import logging
+from unittest.mock import Mock
 
 import hgvs.parser
 import pytest
@@ -72,3 +73,34 @@ def test_missing_accession_falls_back_unnormalized(
         var = tools._to_sequence_variant(INSERTION, "c", "unused", accession)
     assert f"No data found for accession {accession}" in caplog.text
     assert str(var) == f"{accession}:n.10_11insA"  # left as n., not normalized
+
+
+def test_hgvs_contracts_omitted_reference_length_sequence(hgvs_tools, monkeypatch):
+    allele = models.Allele(
+        location=models.SequenceLocation(start=10, end=16),
+        state=models.ReferenceLengthExpression(length=4, repeatSubunitLength=2),
+    )
+    data_proxy = Mock()
+    data_proxy.get_sequence.return_value = "ACACAC"
+    monkeypatch.setattr(hgvs_tools, "data_proxy", data_proxy, raising=False)
+    monkeypatch.setattr(hgvs_tools, "normalize", lambda variant: variant)
+
+    variant = hgvs_tools._to_sequence_variant(
+        allele, "g", "refseq:NC_000001.11", "NC_000001.11"
+    )
+
+    data_proxy.get_sequence.assert_called_once_with("refseq:NC_000001.11", 10, 16)
+    assert str(variant) == "NC_000001.11:g.11_16delinsACAC"
+    assert variant.posedit.edit.alt == "ACAC"
+
+
+def test_hgvs_rejects_omitted_repeat_sequence_at_empty_interval(hgvs_tools):
+    allele = models.Allele(
+        location=models.SequenceLocation(start=10, end=10),
+        state=models.ReferenceLengthExpression(length=4, repeatSubunitLength=2),
+    )
+
+    with pytest.raises(ValueError, match="non-empty reference interval"):
+        hgvs_tools._to_sequence_variant(
+            allele, "g", "refseq:NC_000001.11", "NC_000001.11"
+        )
