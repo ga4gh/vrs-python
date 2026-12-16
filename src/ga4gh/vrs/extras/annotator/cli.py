@@ -139,11 +139,11 @@ class PathOrDash(click.ParamType):
     ),
 )
 @click.option(
-    "--ndjson-out",
+    "--jsonl-out",
     required=False,
     type=click.Path(writable=True, allow_dash=False, path_type=Path),
     help=(
-        "Declare save location for output NDJSON file dump of VRS alleles. At least one form of output must be declared."
+        "Declare save location for output JSON Lines file dump of VRS alleles. At least one form of output must be declared."
     ),
 )
 @click.option(
@@ -189,7 +189,7 @@ def _annotate_vcf_cli(
     vcf_in: Path | str,
     vcf_out: Path | str | None,
     pkl_out: Path | None,
-    ndjson_out: Path | None,
+    jsonl_out: Path | None,
     vrs_attributes: bool,
     dataproxy_uri: str | None,
     assembly: str,
@@ -201,7 +201,7 @@ def _annotate_vcf_cli(
 
         $ vrs-annotate vcf input.vcf.gz --vcf-out output.vcf.gz --pkl-out vrs_objects.pkl
 
-    Note that at least one of --vcf-out, --pkl-out, or --ndjson-out must be selected and
+    Note that at least one of --vcf-out, --pkl-out, or --jsonl-out must be selected and
     defined; otherwise, this process will terminate immediately.
 
     Sequence data from a provider such as SeqRepo is required. Use the `--dataproxy-uri`
@@ -220,7 +220,7 @@ def _annotate_vcf_cli(
     :param vcf_in: Input VCF path or dash for standard input.
     :param vcf_out: Output VCF path or dash for standard output.
     :param pkl_out: Optional pickle output path.
-    :param ndjson_out: Optional NDJSON output path.
+    :param jsonl_out: Optional JSON Lines output path.
     :param vrs_attributes: Include VRS attributes in VCF INFO fields.
     :param dataproxy_uri: URI for the sequence data provider.
     :param assembly: Reference assembly name.
@@ -243,10 +243,10 @@ def _annotate_vcf_cli(
             compute_for_ref=(not skip_ref),
             require_validation=require_validation,
             output_pkl_path=pkl_out,
-            output_ndjson_path=ndjson_out,
+            output_jsonl_path=jsonl_out,
         )
     except VcfAnnotatorArgsError:
-        msg = "No VCF, PKL, or NDJSON output path provided -- must set at least one of --vcf-out, --pkl-out, or --ndjson-out"
+        msg = "No VCF, PKL, or JSON Lines output path provided -- must set at least one of --vcf-out, --pkl-out, or --jsonl-out"
         if not silent:
             click.echo(msg)
         _logger.exception(msg)
