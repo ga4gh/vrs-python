@@ -182,14 +182,22 @@ def ga4gh_identify(
 
 
 def ga4gh_digest(
-    vro: _ValueObject, overwrite: bool = False, as_version: PrevVrsVersion | None = None
+    vro: _ValueObject,
+    overwrite: bool = False,
+    as_version: PrevVrsVersion | None = None,
+    *,
+    store: bool = True,
 ) -> str | None:
     """Return the GA4GH digest for the object.
 
     Only GA4GH identifiable objects are GA4GH digestible.
 
+    With ``store=False``, computing a digest leaves digest fields on the object
+    and its nested objects untouched. An existing digest can still be reused
+    unless ``overwrite=True`` requests recomputing the object's own digest.
+
     If ``as_version`` is provided, other parameters are ignored and a digest is returned
-    following the conventions of the VRS version indicated by ``as_version_``.
+    following the conventions of the VRS version indicated by ``as_version``.
     Raises ``ValueError`` if ``as_version`` is not a ``PrevVrsVersion``.
 
     >>> from ga4gh.core import ga4gh_digest
@@ -209,21 +217,32 @@ def ga4gh_digest(
     if vro.is_ga4gh_identifiable():
         vro = cast("Ga4ghIdentifiableObject", vro)
         if as_version is None:
-            return vro.get_or_create_digest(overwrite)
+            return vro.get_or_create_digest(overwrite, store=store)
         return vro.compute_digest(as_version=as_version)
     return None
 
 
 def ga4gh_serialize(
-    obj: _ValueObject | iriReference, as_version: PrevVrsVersion | None = None
+    obj: _ValueObject | iriReference,
+    as_version: PrevVrsVersion | None = None,
+    *,
+    store: bool = True,
 ) -> bytes | str:
-    """Serialize an object for use in computed digest computation.
+    """Serialize an object for digest computation.
+
+    With ``store=False``, missing nested digests are computed without writing
+    them to the nested objects. Existing digests are still used. ``store`` has
+    no effect for IRI references or prior-version serialization.
 
     If ``as_version`` is provided, the returned serialization follows
-    the conventions of the VRS version indicated by ``as_version_``.
+    the conventions of the VRS version indicated by ``as_version``.
     """
+    from ga4gh.core.models import iriReference
+
     PrevVrsVersion.validate(as_version)
 
     if as_version is None:
-        return encode_canonical_json(obj.ga4gh_serialize())
+        if store or isinstance(obj, iriReference):
+            return encode_canonical_json(obj.ga4gh_serialize())
+        return encode_canonical_json(obj.ga4gh_serialize(store=False))
     return cast("Allele | SequenceLocation", obj).ga4gh_serialize_as_version(as_version)

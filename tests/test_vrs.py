@@ -309,6 +309,17 @@ def test_cis_phased_block_store_false_sorts_without_mutating():
     assert block.digest is None
 
 
+@pytest.mark.parametrize("operation", [ga4gh_digest, ga4gh_serialize])
+def test_ga4gh_store_false(operation):
+    allele = models.Allele(**allele_dict)
+    before = allele.model_dump_json(exclude_none=True)
+    stored = allele.model_copy(deep=True)
+
+    assert operation(allele, store=False) == operation(stored)
+    assert allele.model_dump_json(exclude_none=True) == before
+    assert stored.location.digest is not None
+
+
 def test_ga4gh_iri():
     iri = models.iriReference.model_construct(
         "ga4gh:VA.Hy2XU_-rp4IMh6I_1NXNecBo8Qx8n0oE"
@@ -316,6 +327,7 @@ def test_ga4gh_iri():
     assert is_curie_type(iri)
     assert iri.root == pydantic_copy(iri).root
     assert ga4gh_serialize(iri) == b'"Hy2XU_-rp4IMh6I_1NXNecBo8Qx8n0oE"'
+    assert ga4gh_serialize(iri, store=False) == ga4gh_serialize(iri)
 
 
 def test_enref():
