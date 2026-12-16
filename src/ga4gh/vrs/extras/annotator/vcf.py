@@ -27,10 +27,10 @@ For example, keep only alleles with literal states::
 
     # data_proxy must serve the input VCF's reference assembly.
     LiteralStateAnnotator(data_proxy).annotate(
-        Path("input.vcf"), output_ndjson_path=Path("literal-alleles.ndjson")
+        Path("input.vcf"), output_jsonl_path=Path("literal-alleles.jsonl")
     )
 
-A pickle or NDJSON output enables VcfAnnotator's collection hook. Returning None
+A pickle or JSON Lines output enables VcfAnnotator's collection hook. Returning None
 excludes the allele from collection. If writing a VCF, its record remains with
 missing annotation values. Per-record errors are logged and written to VRS_Error.
 """
@@ -118,16 +118,16 @@ def dump_alleles_to_pkl(alleles: list[Allele], output_pkl_path: Path) -> None:
         pickle.dump(allele_dict, f)
 
 
-def dump_alleles_to_ndjson(
-    allele_collection: list[Allele], output_ndjson_path: Path
+def dump_alleles_to_jsonl(
+    allele_collection: list[Allele], output_jsonl_path: Path
 ) -> None:
-    """Create NDJSON dump of all alleles ingested from VCF
+    """Create JSON Lines dump of all alleles ingested from VCF
 
-    :param output_ndjson_path: location to save NDJSON file to
+    :param output_jsonl_path: location to save JSON Lines file to
 
     :param allele_collection: Alleles to write.
     """
-    with output_ndjson_path.open("w") as f:
+    with output_jsonl_path.open("w") as f:
         for allele in allele_collection:
             f.write(allele.model_dump_json(exclude_none=True) + "\n")
 
@@ -590,16 +590,16 @@ class VcfAnnotator(AbstractVcfAnnotator):
 
     collect_alleles = True
     pkl_arg_name = "output_pkl_path"
-    ndjson_arg_name = "output_ndjson_path"
+    jsonl_arg_name = "output_jsonl_path"
 
     def should_collect_alleles(self, **kwargs: object) -> bool:
         """Inhibit allele collection parameter if no means of output are given.
 
         :return: ``True`` if at least one output path is truthy
 
-        :param kwargs: Optional output_pkl_path and output_ndjson_path destinations.
+        :param kwargs: Optional output_pkl_path and output_jsonl_path destinations.
         """
-        return bool(kwargs.get("output_pkl_path") or kwargs.get("output_ndjson_path"))
+        return bool(kwargs.get("output_pkl_path") or kwargs.get("output_jsonl_path"))
 
     @use_ga4gh_compute_identifier_when(VrsObjectIdentifierIs.MISSING)
     def annotate(
@@ -612,7 +612,7 @@ class VcfAnnotator(AbstractVcfAnnotator):
         require_validation: bool = True,
         **kwargs: object,
     ) -> None:
-        """Given a VCF, produce an output VCF annotated with VRS allele IDs, and/or a PKL or NDJSON dump of the corresponding VRS objects.
+        """Given a VCF, produce an output VCF annotated with VRS allele IDs, and/or a PKL or JSON Lines dump of the corresponding VRS objects.
 
         :param input_vcf_path: Location of input VCF
         :param output_vcf_path: The path for the output VCF file
@@ -628,7 +628,7 @@ class VcfAnnotator(AbstractVcfAnnotator):
             errors are logged and written to VRS_Error when VCF output is enabled.
         :raises VcfAnnotatorError: if no output formats are selected
 
-        :param kwargs: Optional output_pkl_path and output_ndjson_path destinations.
+        :param kwargs: Optional output_pkl_path and output_jsonl_path destinations.
         """
         return super().annotate(
             input_vcf_path,
@@ -643,19 +643,19 @@ class VcfAnnotator(AbstractVcfAnnotator):
     def raise_for_output_args(
         self, output_vcf_path: Path | Literal["-"] | None, **kwargs: object
     ) -> None:
-        """Raise an exception if no output (VCF, PKL, NDJSON) appears to be configured or declared.
+        """Raise an exception if no output (VCF, PKL, JSON Lines) appears to be configured or declared.
 
         :param output_vcf_path: VCF output path arg passed to `annotate()`
         :raises VcfAnnotatorArgsError: if no output args are given
 
-        :param kwargs: Optional output_pkl_path and output_ndjson_path destinations.
+        :param kwargs: Optional output_pkl_path and output_jsonl_path destinations.
         """
         if (
             output_vcf_path is None
             and kwargs.get(self.pkl_arg_name) is None
-            and kwargs.get(self.ndjson_arg_name) is None
+            and kwargs.get(self.jsonl_arg_name) is None
         ):
-            msg = f"No VCF, PKL, or NDJSON output path provided -- must pass at least one of `output_vcf_path`, `{self.pkl_arg_name}`, `{self.ndjson_arg_name}` to annotate()."
+            msg = f"No VCF, PKL, or JSON Lines output path provided -- must pass at least one of `output_vcf_path`, `{self.pkl_arg_name}`, `{self.jsonl_arg_name}` to annotate()."
             raise VcfAnnotatorArgsError(msg)
 
     def on_vrs_object(
@@ -672,7 +672,7 @@ class VcfAnnotator(AbstractVcfAnnotator):
         :param vrs_allele: allele translated from coords
         :return: Final allele, or None to filter it from collection.
 
-        :param kwargs: Optional output_pkl_path and output_ndjson_path destinations.
+        :param kwargs: Optional output_pkl_path and output_jsonl_path destinations.
         """
         return vrs_allele
 
@@ -683,13 +683,13 @@ class VcfAnnotator(AbstractVcfAnnotator):
 
         :param vrs_alleles_collection: VRS alleles constructed from ingested VCF
 
-        :param kwargs: Optional output_pkl_path and output_ndjson_path destinations.
+        :param kwargs: Optional output_pkl_path and output_jsonl_path destinations.
         """
         if vrs_alleles_collection is not None:
             output_pkl_path = kwargs.get(self.pkl_arg_name)
             if output_pkl_path is not None:
                 dump_alleles_to_pkl(vrs_alleles_collection, output_pkl_path)
 
-            output_ndjson_path = kwargs.get(self.ndjson_arg_name)
-            if output_ndjson_path is not None:
-                dump_alleles_to_ndjson(vrs_alleles_collection, output_ndjson_path)
+            output_jsonl_path = kwargs.get(self.jsonl_arg_name)
+            if output_jsonl_path is not None:
+                dump_alleles_to_jsonl(vrs_alleles_collection, output_jsonl_path)
