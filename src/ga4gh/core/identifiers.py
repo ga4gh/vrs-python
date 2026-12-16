@@ -15,15 +15,26 @@ For that reason, they are implemented here in one file.
 
 """
 
+from __future__ import annotations
+
 import contextvars
 import re
 from contextlib import ContextDecorator
 from enum import Enum, IntEnum
+from typing import TYPE_CHECKING, cast
 
 from canonicaljson import encode_canonical_json
-from pydantic import BaseModel
 
 from ga4gh.core.pydantic import get_pydantic_root
+
+if TYPE_CHECKING:
+    from ga4gh.core.models import iriReference
+    from ga4gh.vrs.models import (
+        Allele,
+        Ga4ghIdentifiableObject,
+        SequenceLocation,
+        _ValueObject,
+    )
 
 __all__ = ["ga4gh_digest", "ga4gh_identify", "ga4gh_serialize", "is_ga4gh_identifier"]
 
@@ -113,7 +124,7 @@ def is_ga4gh_identifier(ir: str) -> bool:
 
 
 def ga4gh_identify(
-    vro,  # noqa: ANN001
+    vro: _ValueObject,
     in_place: str = "default",
     as_version: PrevVrsVersion | None = None,
 ) -> str | None:
@@ -150,6 +161,7 @@ def ga4gh_identify(
     PrevVrsVersion.validate(as_version)
 
     if vro.is_ga4gh_identifiable():
+        vro = cast("Ga4ghIdentifiableObject", vro)
         when_rule = ga4gh_compute_identifier_when.get(VrsObjectIdentifierIs.ANY)
         obj_id = None
         if when_rule == VrsObjectIdentifierIs.ANY:
@@ -170,7 +182,7 @@ def ga4gh_identify(
 
 
 def ga4gh_digest(
-    vro: BaseModel, overwrite: bool = False, as_version: PrevVrsVersion | None = None
+    vro: _ValueObject, overwrite: bool = False, as_version: PrevVrsVersion | None = None
 ) -> str | None:
     """Return the GA4GH digest for the object.
 
@@ -195,6 +207,7 @@ def ga4gh_digest(
     PrevVrsVersion.validate(as_version)
 
     if vro.is_ga4gh_identifiable():
+        vro = cast("Ga4ghIdentifiableObject", vro)
         if as_version is None:
             return vro.get_or_create_digest(overwrite)
         return vro.compute_digest(as_version=as_version)
@@ -202,8 +215,8 @@ def ga4gh_digest(
 
 
 def ga4gh_serialize(
-    obj: BaseModel, as_version: PrevVrsVersion | None = None
-) -> bytes | None:
+    obj: _ValueObject | iriReference, as_version: PrevVrsVersion | None = None
+) -> bytes | str:
     """Serialize an object for use in computed digest computation.
 
     If ``as_version`` is provided, the returned serialization follows
@@ -213,4 +226,4 @@ def ga4gh_serialize(
 
     if as_version is None:
         return encode_canonical_json(obj.ga4gh_serialize())
-    return obj.ga4gh_serialize_as_version(as_version)
+    return cast("Allele | SequenceLocation", obj).ga4gh_serialize_as_version(as_version)
