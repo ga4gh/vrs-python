@@ -281,6 +281,23 @@ def test_identify_never_reuses_cached_digest_unless_recompute():
     assert recomputed.id == always_recomputed_id
 
 
+def test_comparison_does_not_mutate():
+    """Comparing and sorting alleles leaves both alleles and their locations unchanged."""
+    # The computed digests start with T and V, respectively.
+    first = models.Allele(**allele_417816_dict)
+    second = models.Allele(**allele_280320_dict)
+    alleles = [second, first]
+    before = [allele.model_dump_json() for allele in alleles]
+
+    assert first < second
+    assert sorted(alleles) == [first, second]
+
+    assert [allele.model_dump_json() for allele in alleles] == before
+    for allele in alleles:
+        assert allele.digest is None
+        assert allele.location.digest is None
+
+
 def test_cis_phased_block_store_false_sorts_without_mutating():
     """CisPhasedBlock store=False keeps member sorting and writes no digests."""
     # 417816's digest sorts after 383650's. Pass them in reverse so sorting
