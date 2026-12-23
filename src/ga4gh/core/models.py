@@ -44,16 +44,16 @@ class Relation(str, Enum):
 
 class code(RootModel):  # noqa: N801
     """Indicates that the value is taken from a set of controlled strings defined
-    elsewhere. Technically, a code is restricted to a string which has at least one
+    elsewhere. A code is restricted to a string which has at least one
     character and no leading or trailing whitespace, and where there is no whitespace
     other than single spaces in the contents.
     """
 
-    root: Annotated[str, StringConstraints(pattern=r"\S+( \S+)*")] = Field(
+    root: Annotated[str, StringConstraints(pattern=r"^\S+( \S+)*$")] = Field(
         ...,
         json_schema_extra={
-            "description": "Indicates that the value is taken from a set of controlled strings defined elsewhere. Technically, a code is restricted to a string which has at least one character and no leading or  trailing whitespace, and where there is no whitespace other than single spaces in the contents.",
-            "example": "ENSG00000139618",
+            "description": "Indicates that the value is taken from a set of controlled strings defined elsewhere. A code is restricted to a string which has at least one character and no leading or  trailing whitespace, and where there is no whitespace other than single spaces in the contents.",
+            "examples": ["ENSG00000139618"],
         },
     )
 
