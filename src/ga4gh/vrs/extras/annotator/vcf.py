@@ -542,6 +542,7 @@ class AbstractVcfAnnotator(abc.ABC):
                     assembly,
                     vrs_attributes=vrs_attributes,
                     require_validation=require_validation,
+                    **kwargs,
                 )
 
         return vrs_field_data

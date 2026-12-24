@@ -423,3 +423,41 @@ def test_annotate_vcf_abort(
     assert len(variants) == 1
     assert variants[0].pos == 100210778
     assert len(variants[0].info["VRS_Allele_IDs"]) == 2
+
+
+class KwargsRecordingVcfAnnotator(VcfAnnotator):
+    """Record the extra arguments ``on_vrs_object`` gets for each allele"""
+
+    def __init__(self, data_proxy: SeqRepoRESTDataProxy) -> None:
+        """Initialize the annotator.
+
+        :param data_proxy: GA4GH sequence dataproxy instance
+        """
+        super().__init__(data_proxy)
+        self.received = {}
+
+    def on_vrs_object(self, vcf_coords: str, vrs_allele: Allele, **kwargs) -> Allele:
+        self.received[vcf_coords] = kwargs
+        return super().on_vrs_object(vcf_coords, vrs_allele, **kwargs)
+
+
+def test_annotate_vcf_kwargs_reach_all_alleles(
+    rest_dataproxy: SeqRepoRESTDataProxy, vcr, tmp_path: Path
+):
+    """Test that extra ``annotate`` arguments are passed to the child class hook for
+    both the reference and the alternate alleles
+    """
+    with vcr.use_cassette("test_annotate_vcf_rle.yaml"):
+        vcf_annotator = KwargsRecordingVcfAnnotator(rest_dataproxy)
+        vcf_annotator.annotate(
+            TEST_DATA_DIR / "test_rle.vcf",
+            tmp_path / "test_kwargs_output.vcf",
+            study="study-1",
+        )
+
+    assert vcf_annotator.received == {
+        "1-100210778-AA-AA": {"study": "study-1"},
+        "1-100210778-AA-A": {"study": "study-1"},
+        "1-102995989-CTTT-CTTT": {"study": "study-1"},
+        "1-102995989-CTTT-CTTTCTTT": {"study": "study-1"},
+    }
