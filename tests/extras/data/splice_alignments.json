@@ -1,0 +1,125 @@
+{
+  "NM_005188.4": {
+    "NC_000011.10": {
+      "cds_start_i": 79,
+      "cds_end_i": 2800,
+      "exons": [
+        {"ord": 0, "tx_start_i": 0, "tx_end_i": 274, "alt_start_i": 119206338, "alt_end_i": 119206612, "alt_strand": 1, "cigar": "274="},
+        {"ord": 1, "tx_start_i": 274, "tx_end_i": 522, "alt_start_i": 119232447, "alt_end_i": 119232695, "alt_strand": 1, "cigar": "248="},
+        {"ord": 2, "tx_start_i": 522, "tx_end_i": 669, "alt_start_i": 119271734, "alt_end_i": 119271881, "alt_strand": 1, "cigar": "147="},
+        {"ord": 3, "tx_start_i": 669, "tx_end_i": 826, "alt_start_i": 119273867, "alt_end_i": 119274024, "alt_strand": 1, "cigar": "157="},
+        {"ord": 4, "tx_start_i": 826, "tx_end_i": 948, "alt_start_i": 119274831, "alt_end_i": 119274953, "alt_strand": 1, "cigar": "122="},
+        {"ord": 5, "tx_start_i": 948, "tx_end_i": 1086, "alt_start_i": 119275996, "alt_end_i": 119276134, "alt_strand": 1, "cigar": "138="},
+        {"ord": 6, "tx_start_i": 1086, "tx_end_i": 1174, "alt_start_i": 119277756, "alt_end_i": 119277844, "alt_strand": 1, "cigar": "88="},
+        {"ord": 7, "tx_start_i": 1174, "tx_end_i": 1306, "alt_start_i": 119278165, "alt_end_i": 119278297, "alt_strand": 1, "cigar": "132="},
+        {"ord": 8, "tx_start_i": 1306, "tx_end_i": 1510, "alt_start_i": 119278509, "alt_end_i": 119278713, "alt_strand": 1, "cigar": "204="},
+        {"ord": 9, "tx_start_i": 1510, "tx_end_i": 1642, "alt_start_i": 119284968, "alt_end_i": 119285100, "alt_strand": 1, "cigar": "132="},
+        {"ord": 10, "tx_start_i": 1642, "tx_end_i": 2020, "alt_start_i": 119285188, "alt_end_i": 119285566, "alt_strand": 1, "cigar": "378="},
+        {"ord": 11, "tx_start_i": 2020, "tx_end_i": 2115, "alt_start_i": 119287851, "alt_end_i": 119287946, "alt_strand": 1, "cigar": "95="},
+        {"ord": 12, "tx_start_i": 2115, "tx_end_i": 2232, "alt_start_i": 119296917, "alt_end_i": 119297034, "alt_strand": 1, "cigar": "117="},
+        {"ord": 13, "tx_start_i": 2232, "tx_end_i": 2330, "alt_start_i": 119297383, "alt_end_i": 119297481, "alt_strand": 1, "cigar": "98="},
+        {"ord": 14, "tx_start_i": 2330, "tx_end_i": 2513, "alt_start_i": 119298357, "alt_end_i": 119298540, "alt_strand": 1, "cigar": "183="},
+        {"ord": 15, "tx_start_i": 2513, "tx_end_i": 11168, "alt_start_i": 119299494, "alt_end_i": 119308149, "alt_strand": 1, "cigar": "8655="}
+      ]
+    },
+    "NC_000011.9": {
+      "cds_start_i": 79,
+      "cds_end_i": 2800,
+      "exons": [
+        {"ord": 0, "tx_start_i": 0, "tx_end_i": 274, "alt_start_i": 119077048, "alt_end_i": 119077322, "alt_strand": 1, "cigar": "274="},
+        {"ord": 1, "tx_start_i": 274, "tx_end_i": 522, "alt_start_i": 119103157, "alt_end_i": 119103405, "alt_strand": 1, "cigar": "248="},
+        {"ord": 2, "tx_start_i": 522, "tx_end_i": 669, "alt_start_i": 119142444, "alt_end_i": 119142591, "alt_strand": 1, "cigar": "147="},
+        {"ord": 3, "tx_start_i": 669, "tx_end_i": 826, "alt_start_i": 119144577, "alt_end_i": 119144734, "alt_strand": 1, "cigar": "157="},
+        {"ord": 4, "tx_start_i": 826, "tx_end_i": 948, "alt_start_i": 119145541, "alt_end_i": 119145663, "alt_strand": 1, "cigar": "122="},
+        {"ord": 5, "tx_start_i": 948, "tx_end_i": 1086, "alt_start_i": 119146706, "alt_end_i": 119146844, "alt_strand": 1, "cigar": "138="},
+        {"ord": 6, "tx_start_i": 1086, "tx_end_i": 1174, "alt_start_i": 119148466, "alt_end_i": 119148554, "alt_strand": 1, "cigar": "88="},
+        {"ord": 7, "tx_start_i": 1174, "tx_end_i": 1306, "alt_start_i": 119148875, "alt_end_i": 119149007, "alt_strand": 1, "cigar": "132="},
+        {"ord": 8, "tx_start_i": 1306, "tx_end_i": 1510, "alt_start_i": 119149219, "alt_end_i": 119149423, "alt_strand": 1, "cigar": "204="},
+        {"ord": 9, "tx_start_i": 1510, "tx_end_i": 1642, "alt_start_i": 119155678, "alt_end_i": 119155810, "alt_strand": 1, "cigar": "132="},
+        {"ord": 10, "tx_start_i": 1642, "tx_end_i": 2020, "alt_start_i": 119155898, "alt_end_i": 119156276, "alt_strand": 1, "cigar": "378="},
+        {"ord": 11, "tx_start_i": 2020, "tx_end_i": 2115, "alt_start_i": 119158561, "alt_end_i": 119158656, "alt_strand": 1, "cigar": "95="},
+        {"ord": 12, "tx_start_i": 2115, "tx_end_i": 2232, "alt_start_i": 119167627, "alt_end_i": 119167744, "alt_strand": 1, "cigar": "117="},
+        {"ord": 13, "tx_start_i": 2232, "tx_end_i": 2330, "alt_start_i": 119168093, "alt_end_i": 119168191, "alt_strand": 1, "cigar": "98="},
+        {"ord": 14, "tx_start_i": 2330, "tx_end_i": 2513, "alt_start_i": 119169067, "alt_end_i": 119169250, "alt_strand": 1, "cigar": "183="},
+        {"ord": 15, "tx_start_i": 2513, "tx_end_i": 11168, "alt_start_i": 119170204, "alt_end_i": 119178859, "alt_strand": 1, "cigar": "8655="}
+      ]
+    }
+  },
+  "NM_001385641.1": {
+    "NC_000001.11": {
+      "cds_start_i": 509,
+      "cds_end_i": 3044,
+      "exons": [
+        {"ord": 0, "tx_start_i": 0, "tx_end_i": 1026, "alt_start_i": 923922, "alt_end_i": 924948, "alt_strand": 1, "cigar": "1026="},
+        {"ord": 1, "tx_start_i": 1026, "tx_end_i": 1118, "alt_start_i": 925921, "alt_end_i": 926013, "alt_strand": 1, "cigar": "92="},
+        {"ord": 2, "tx_start_i": 1118, "tx_end_i": 1300, "alt_start_i": 930154, "alt_end_i": 930336, "alt_strand": 1, "cigar": "182="},
+        {"ord": 3, "tx_start_i": 1300, "tx_end_i": 1351, "alt_start_i": 931038, "alt_end_i": 931089, "alt_strand": 1, "cigar": "51="},
+        {"ord": 4, "tx_start_i": 1351, "tx_end_i": 1476, "alt_start_i": 935771, "alt_end_i": 935896, "alt_strand": 1, "cigar": "125="},
+        {"ord": 5, "tx_start_i": 1476, "tx_end_i": 1566, "alt_start_i": 939039, "alt_end_i": 939129, "alt_strand": 1, "cigar": "90="},
+        {"ord": 6, "tx_start_i": 1566, "tx_end_i": 1704, "alt_start_i": 939274, "alt_end_i": 939412, "alt_strand": 1, "cigar": "138="},
+        {"ord": 7, "tx_start_i": 1704, "tx_end_i": 1867, "alt_start_i": 941143, "alt_end_i": 941306, "alt_strand": 1, "cigar": "163="},
+        {"ord": 8, "tx_start_i": 1867, "tx_end_i": 1983, "alt_start_i": 942135, "alt_end_i": 942251, "alt_strand": 1, "cigar": "116="},
+        {"ord": 9, "tx_start_i": 1983, "tx_end_i": 2062, "alt_start_i": 942409, "alt_end_i": 942488, "alt_strand": 1, "cigar": "79="},
+        {"ord": 10, "tx_start_i": 2062, "tx_end_i": 2562, "alt_start_i": 942558, "alt_end_i": 943058, "alt_strand": 1, "cigar": "500="},
+        {"ord": 11, "tx_start_i": 2562, "tx_end_i": 2687, "alt_start_i": 943252, "alt_end_i": 943377, "alt_strand": 1, "cigar": "125="},
+        {"ord": 12, "tx_start_i": 2687, "tx_end_i": 2798, "alt_start_i": 943697, "alt_end_i": 943808, "alt_strand": 1, "cigar": "111="},
+        {"ord": 13, "tx_start_i": 2798, "tx_end_i": 3465, "alt_start_i": 943907, "alt_end_i": 944574, "alt_strand": 1, "cigar": "667="}
+      ]
+    }
+  },
+  "NM_001034954.3": {
+    "NC_000010.11": {
+      "cds_start_i": 183,
+      "cds_end_i": 4062,
+      "exons": [
+        {"ord": 32, "tx_start_i": 3994, "tx_end_i": 7348, "alt_start_i": 95311772, "alt_end_i": 95315126, "alt_strand": -1, "cigar": "3354="},
+        {"ord": 31, "tx_start_i": 3881, "tx_end_i": 3994, "alt_start_i": 95318319, "alt_end_i": 95318432, "alt_strand": -1, "cigar": "113="},
+        {"ord": 30, "tx_start_i": 3822, "tx_end_i": 3881, "alt_start_i": 95321962, "alt_end_i": 95322021, "alt_strand": -1, "cigar": "59="},
+        {"ord": 29, "tx_start_i": 3048, "tx_end_i": 3822, "alt_start_i": 95336520, "alt_end_i": 95337294, "alt_strand": -1, "cigar": "774="},
+        {"ord": 28, "tx_start_i": 2853, "tx_end_i": 3048, "alt_start_i": 95339132, "alt_end_i": 95339327, "alt_strand": -1, "cigar": "195="},
+        {"ord": 27, "tx_start_i": 2727, "tx_end_i": 2853, "alt_start_i": 95341284, "alt_end_i": 95341410, "alt_strand": -1, "cigar": "126="},
+        {"ord": 26, "tx_start_i": 2612, "tx_end_i": 2727, "alt_start_i": 95341563, "alt_end_i": 95341678, "alt_strand": -1, "cigar": "115="},
+        {"ord": 25, "tx_start_i": 2565, "tx_end_i": 2612, "alt_start_i": 95346405, "alt_end_i": 95346452, "alt_strand": -1, "cigar": "47="},
+        {"ord": 24, "tx_start_i": 2397, "tx_end_i": 2565, "alt_start_i": 95351208, "alt_end_i": 95351376, "alt_strand": -1, "cigar": "168="},
+        {"ord": 23, "tx_start_i": 2311, "tx_end_i": 2397, "alt_start_i": 95354881, "alt_end_i": 95354967, "alt_strand": -1, "cigar": "86="},
+        {"ord": 22, "tx_start_i": 2138, "tx_end_i": 2311, "alt_start_i": 95357630, "alt_end_i": 95357803, "alt_strand": -1, "cigar": "173="},
+        {"ord": 21, "tx_start_i": 2088, "tx_end_i": 2138, "alt_start_i": 95367649, "alt_end_i": 95367699, "alt_strand": -1, "cigar": "50="},
+        {"ord": 20, "tx_start_i": 1986, "tx_end_i": 2088, "alt_start_i": 95371325, "alt_end_i": 95371427, "alt_strand": -1, "cigar": "102="},
+        {"ord": 19, "tx_start_i": 1920, "tx_end_i": 1986, "alt_start_i": 95371983, "alt_end_i": 95372049, "alt_strand": -1, "cigar": "66="},
+        {"ord": 18, "tx_start_i": 1836, "tx_end_i": 1920, "alt_start_i": 95375972, "alt_end_i": 95376056, "alt_strand": -1, "cigar": "84="},
+        {"ord": 17, "tx_start_i": 1721, "tx_end_i": 1836, "alt_start_i": 95381684, "alt_end_i": 95381799, "alt_strand": -1, "cigar": "115="},
+        {"ord": 16, "tx_start_i": 1591, "tx_end_i": 1721, "alt_start_i": 95383984, "alt_end_i": 95384114, "alt_strand": -1, "cigar": "130="},
+        {"ord": 15, "tx_start_i": 1543, "tx_end_i": 1591, "alt_start_i": 95384237, "alt_end_i": 95384285, "alt_strand": -1, "cigar": "48="},
+        {"ord": 14, "tx_start_i": 1480, "tx_end_i": 1543, "alt_start_i": 95394610, "alt_end_i": 95394673, "alt_strand": -1, "cigar": "63="},
+        {"ord": 13, "tx_start_i": 1405, "tx_end_i": 1480, "alt_start_i": 95395000, "alt_end_i": 95395075, "alt_strand": -1, "cigar": "75="},
+        {"ord": 12, "tx_start_i": 1341, "tx_end_i": 1405, "alt_start_i": 95397219, "alt_end_i": 95397283, "alt_strand": -1, "cigar": "64="},
+        {"ord": 11, "tx_start_i": 1168, "tx_end_i": 1341, "alt_start_i": 95399016, "alt_end_i": 95399189, "alt_strand": -1, "cigar": "173="},
+        {"ord": 10, "tx_start_i": 1138, "tx_end_i": 1168, "alt_start_i": 95406117, "alt_end_i": 95406147, "alt_strand": -1, "cigar": "30="},
+        {"ord": 9, "tx_start_i": 993, "tx_end_i": 1138, "alt_start_i": 95410632, "alt_end_i": 95410777, "alt_strand": -1, "cigar": "145="},
+        {"ord": 8, "tx_start_i": 624, "tx_end_i": 993, "alt_start_i": 95414493, "alt_end_i": 95414862, "alt_strand": -1, "cigar": "369="},
+        {"ord": 7, "tx_start_i": 511, "tx_end_i": 624, "alt_start_i": 95421960, "alt_end_i": 95422073, "alt_strand": -1, "cigar": "113="},
+        {"ord": 6, "tx_start_i": 484, "tx_end_i": 511, "alt_start_i": 95422189, "alt_end_i": 95422216, "alt_strand": -1, "cigar": "27="},
+        {"ord": 5, "tx_start_i": 355, "tx_end_i": 484, "alt_start_i": 95432447, "alt_end_i": 95432576, "alt_strand": -1, "cigar": "129="},
+        {"ord": 4, "tx_start_i": 259, "tx_end_i": 355, "alt_start_i": 95434621, "alt_end_i": 95434717, "alt_strand": -1, "cigar": "96="},
+        {"ord": 3, "tx_start_i": 193, "tx_end_i": 259, "alt_start_i": 95437489, "alt_end_i": 95437555, "alt_strand": -1, "cigar": "66="},
+        {"ord": 2, "tx_start_i": 138, "tx_end_i": 193, "alt_start_i": 95441125, "alt_end_i": 95441180, "alt_strand": -1, "cigar": "55="},
+        {"ord": 1, "tx_start_i": 52, "tx_end_i": 138, "alt_start_i": 95491034, "alt_end_i": 95491120, "alt_strand": -1, "cigar": "86="},
+        {"ord": 0, "tx_start_i": 0, "tx_end_i": 52, "alt_start_i": 95561319, "alt_end_i": 95561371, "alt_strand": -1, "cigar": "52="}
+      ]
+    }
+  },
+  "NR_001564.2": {
+    "NC_000023.11": {
+      "cds_start_i": null,
+      "cds_end_i": null,
+      "exons": [
+        {"ord": 5, "tx_start_i": 11946, "tx_end_i": 19280, "alt_start_i": 73820650, "alt_end_i": 73827984, "alt_strand": -1, "cigar": "7334="},
+        {"ord": 4, "tx_start_i": 11782, "tx_end_i": 11946, "alt_start_i": 73829067, "alt_end_i": 73829231, "alt_strand": -1, "cigar": "164="},
+        {"ord": 3, "tx_start_i": 11573, "tx_end_i": 11782, "alt_start_i": 73831065, "alt_end_i": 73831274, "alt_strand": -1, "cigar": "209="},
+        {"ord": 2, "tx_start_i": 11436, "tx_end_i": 11573, "alt_start_i": 73833237, "alt_end_i": 73833374, "alt_strand": -1, "cigar": "137="},
+        {"ord": 1, "tx_start_i": 11372, "tx_end_i": 11436, "alt_start_i": 73837439, "alt_end_i": 73837503, "alt_strand": -1, "cigar": "64="},
+        {"ord": 0, "tx_start_i": 0, "tx_end_i": 11372, "alt_start_i": 73841381, "alt_end_i": 73852753, "alt_strand": -1, "cigar": "11372="}
+      ]
+    }
+  }
+}
