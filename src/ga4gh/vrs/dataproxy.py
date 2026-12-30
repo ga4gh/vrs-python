@@ -20,6 +20,9 @@ from ga4gh.vrs.models import Range
 
 _logger = logging.getLogger(__name__)
 
+# Number of residues that SequenceProxy reads at once when a single one is needed
+_BLOCK_SIZE = 1024
+
 
 class DataProxyValidationError(Exception):
     """Class for validation errors during data proxy methods"""
@@ -373,6 +376,7 @@ class SequenceProxy(Sequence):
         self.dp = dp
         self.alias = alias
         self._md = self.dp.get_metadata(self.alias)
+        self._block = (0, "")  # start and residues of the last block
 
     def __str__(self) -> str:  # noqa: D105
         return self.dp.get_sequence(self.alias)
@@ -387,11 +391,30 @@ class SequenceProxy(Sequence):
     def __getitem__(self, key) -> str:  # noqa: ANN001
         """Return sequence for key (slice), fetching if necessary"""
         if isinstance(key, int):
+            # Normalization walks along the sequence one residue at a time, and each read
+            # from the data proxy can be a request to a server, so read a whole block.
+            # Blocks are aligned, so that the data proxy can answer repeated reads from
+            # its cache.
+            start, residues = self._block
+            if not start <= key < start + len(residues) and 0 <= key < len(self):
+                start = key - key % _BLOCK_SIZE
+                end = min(start + _BLOCK_SIZE, len(self))
+                residues = self.dp.get_sequence(self.alias, start, end)
+                self._block = (start, residues)
+            if start <= key < start + len(residues):
+                return residues[key - start]
             key = slice(key, key + 1)
         if key.step is not None:
             msg = "Only contiguous sequence slices are supported"
             raise ValueError(msg)
 
+        start, residues = self._block
+        if (
+            key.start is not None
+            and key.stop is not None
+            and start <= key.start <= key.stop <= start + len(residues)
+        ):
+            return residues[key.start - start : key.stop - start]
         return self.dp.get_sequence(self.alias, key.start, key.stop)
 
 
