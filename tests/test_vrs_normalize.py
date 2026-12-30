@@ -1,7 +1,9 @@
 import re
+from collections.abc import Callable
 
 import pytest
 
+from ga4gh.core import ga4gh_identify
 from ga4gh.vrs import models, normalize
 from ga4gh.vrs.dataproxy import DataProxyValidationError, SeqRepoDataProxy
 
@@ -1022,3 +1024,52 @@ def test_normalize_location_out_of_bounds(
     )
     with pytest.raises(DataProxyValidationError, match=f"^{re.escape(expected_msg)}$"):
         normalize(_bounds_allele(case["start"], case["end"], "A"), dataproxy)
+
+
+def _set_id_without_digest(allele: models.Allele) -> None:
+    allele.id = ga4gh_identify(allele, in_place="never")
+
+
+@pytest.mark.parametrize(
+    ("identify", "sequence", "expected_start"),
+    [
+        pytest.param(ga4gh_identify, "", 1436, id="deletion"),
+        pytest.param(
+            lambda allele: ga4gh_identify(allele.location),
+            "",
+            1436,
+            id="deletion-only-location-identified",
+        ),
+        pytest.param(_set_id_without_digest, "", 1436, id="deletion-id-without-digest"),
+        # the location stays, only the state changes
+        pytest.param(ga4gh_identify, "G", 1441, id="reference-allele"),
+    ],
+)
+def test_normalize_identified_allele(
+    dataproxy: SeqRepoDataProxy,
+    identify: Callable[[models.Allele], object],
+    sequence: str,
+    expected_start: int,
+) -> None:
+    """Identifying before normalization gives the same Allele as identifying after it"""
+    # the last base of GGGGGG at [1436, 1442]
+    allele = _bounds_allele(1441, 1442, sequence)
+    identify(allele)
+    before = allele.model_copy(deep=True)
+    normalized = normalize(allele, dataproxy)
+    assert allele == before
+
+    expected = normalize(_bounds_allele(1441, 1442, sequence), dataproxy)
+    assert (expected.location.start, expected.location.end) == (expected_start, 1442)
+    identify(expected)
+    assert normalized == expected
+
+
+def test_normalize_keeps_other_ids(dataproxy: SeqRepoDataProxy) -> None:
+    """An id that isn't a GA4GH computed identifier is kept, and no digest is added"""
+    allele = _bounds_allele(1441, 1442, "")
+    allele.id = "my-allele"
+    allele.location.id = "my-location"
+    normalized = normalize(allele, dataproxy)
+    assert (normalized.id, normalized.digest) == ("my-allele", None)
+    assert (normalized.location.id, normalized.location.digest) == ("my-location", None)
