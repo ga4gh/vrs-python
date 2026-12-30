@@ -1,7 +1,8 @@
 """Translates various external formats into VRS models.
 
 Input formats: VRS (serialized), hgvs, spdi, gnomad (vcf)
-Output formats: hgvs and spdi for Alleles; no copy-number exporters.
+Output formats: hgvs and spdi for Alleles. RelativeAllele and copy number
+translators support import only.
 
 """
 
@@ -10,7 +11,9 @@ import re
 from abc import ABC
 from collections.abc import Mapping
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, cast
+
+from bioutils.sequences import reverse_complement
 
 from ga4gh.core import ga4gh_identify
 from ga4gh.vrs import models, normalize
@@ -126,7 +129,8 @@ class _Translator(ABC):  # noqa: B024
         :param kwargs: Options forwarded to the selected parser. Unused options
             are ignored.
 
-            For AlleleTranslator HGVS, SPDI, and gnomAD inputs:
+            For AlleleTranslator HGVS, SPDI, and gnomAD inputs and
+            RelativeAlleleTranslator HGVS inputs:
 
             * ``do_normalize`` (bool): Whether to perform fully justified
               normalization. Defaults to True.
@@ -135,7 +139,8 @@ class _Translator(ABC):  # noqa: B024
               or ``USE_INSTANCE_DEFAULT`` uses the instance's ``rle_seq_limit``.
               Set to 0 to exclude the sequence, or None for no limit.
 
-            Additional options for AlleleTranslator gnomAD inputs:
+            Additional options for AlleleTranslator gnomAD inputs and
+            RelativeAlleleTranslator HGVS inputs:
 
             * ``assembly_name`` (str or None): Assembly used for the input.
               Omission or None uses the instance's ``default_assembly_name``.
@@ -597,6 +602,182 @@ class AlleleTranslator(_Translator):
             allele.location.id = ga4gh_identify(allele.location)
 
         return allele
+
+
+class RelativeAlleleTranslator(_Translator):
+    """Translate intronic HGVS substitutions to VRS ``RelativeAllele`` objects.
+
+    The transcript accession and assembly select a genomic alignment in UTA.
+    The translator resolves both genomic positions of the splice junction
+    before normalization. For example, with a configured data proxy::
+
+        translator = RelativeAlleleTranslator(data_proxy)
+        try:
+            relative_allele = translator.to_vrs("NM_005188.4(CBL):c.1096-1G>C")
+        finally:
+            translator.hgvs_tools.close()
+    """
+
+    def __init__(
+        self,
+        data_proxy: _DataProxy,
+        default_assembly_name: str = "GRCh38",
+        identify: bool = True,
+        rle_seq_limit: int | None = 50,
+    ) -> None:
+        """Configure intronic HGVS import.
+
+        :param data_proxy: Sequence provider for both references.
+        :param default_assembly_name: Assembly used to select the genomic alignment.
+        :param identify: Assign GA4GH identifiers to the relative allele and its identifiable locations.
+        :param rle_seq_limit: Maximum retained RLE sequence length, or None for no limit.
+        """
+        super().__init__(data_proxy, default_assembly_name, identify, rle_seq_limit)
+
+        # The shared dispatcher also accepts VRS dictionaries. The HGVS parser
+        # declines those inputs before passing anything to hgvs.
+        self.to_vrs_translators["hgvs"] = cast(VariationFromStrProtocol, self.from_hgvs)
+
+    def from_hgvs(
+        self,
+        hgvs_expr: str,
+        *,
+        assembly_name: str | None = None,
+        require_validation: bool = True,
+        do_normalize: bool = True,
+        rle_seq_limit: int | None | TranslationDefault = USE_INSTANCE_DEFAULT,
+        **kwargs: object,  # noqa: ARG002
+    ) -> models.RelativeAllele | None:
+        """Import a precise intronic c. or n. single-nucleotide substitution.
+
+        :param hgvs_expr: Transcript HGVS expression, optionally including a gene symbol.
+        :param assembly_name: Assembly for alignment selection, or None for the instance default.
+        :param require_validation: Raise on a reference mismatch. False logs a warning
+            and still checks the genomic bounds.
+        :param do_normalize: Select the closest anchor after normalization. False
+            retains the anchor and offsets specified by the HGVS expression.
+        :param rle_seq_limit: Maximum retained RLE sequence length. Omission uses the
+            instance setting, 0 excludes sequences and None retains any length.
+        :param kwargs: Unused options accepted for format dispatch.
+        :return: RelativeAllele, or None for an unrecognized prefix or unresolved accession.
+        :raises hgvs.exceptions.HGVSParseError: If the expression has invalid HGVS syntax.
+        :raises ValueError: If the edit is unsupported or lacks a unique valid alignment.
+        :raises DataProxyValidationError: If bounds or required reference validation fails.
+        """
+        if not isinstance(hgvs_expr, str):
+            return None
+
+        sv = self.hgvs_tools.parse(hgvs_expr)
+        if sv is None:
+            return None
+
+        if assembly_name is None:
+            assembly_name = self.default_assembly_name
+
+        position = self.hgvs_tools.map_intronic_substitution(sv, assembly_name)
+
+        transcript_refget = self.data_proxy.derive_refget_accession(sv.ac)
+        genomic_refget = self.data_proxy.derive_refget_accession(
+            position.genomic_accession
+        )
+        if not transcript_refget or not genomic_refget:
+            return None
+
+        mapped_ref = sv.posedit.edit.ref.upper()
+        mapped_alt = sv.posedit.edit.alt.upper()
+
+        # Anchors follow transcript order. Descending genomic positions mean
+        # both HGVS bases must be reverse complemented for the genomic edit.
+        left, right = position.anchor_positions
+        if left > right:
+            base_ref = reverse_complement(mapped_ref)
+            base_alt = reverse_complement(mapped_alt)
+        else:
+            base_ref = mapped_ref
+            base_alt = mapped_alt
+
+        if not base_ref or not base_alt:
+            msg = "An intronic substitution requires reference and alternate bases"
+            raise ValueError(msg)
+
+        # Only the genome contains the intronic reference base.
+        start = position.start
+        self.data_proxy.validate_ref_seq(
+            position.genomic_accession, start, start + 1, base_ref, require_validation
+        )
+
+        mapped_location = models.SequenceOffsetLocation(
+            sequenceReference=models.SequenceReference(
+                refgetAccession=transcript_refget
+            ),
+            anchor=position.anchor,
+            anchorOrientation=position.orientation,
+            offsetStart=position.offset_start,
+            offsetEnd=position.offset_start + 1,
+        )
+        base_location = models.SequenceLocation(
+            sequenceReference=models.SequenceReference(refgetAccession=genomic_refget),
+            start=start,
+            end=start + 1,
+        )
+
+        relative_allele = models.RelativeAllele(
+            relativeLocation=models.RelativeSequenceLocation(
+                baseSequenceLocation=base_location,
+                mappedSequenceLocation=mapped_location,
+            ),
+            baseState=models.LiteralSequenceExpression(
+                sequence=models.sequenceString(base_alt)
+            ),
+            mappedState=models.LiteralSequenceExpression(
+                sequence=models.sequenceString(mapped_alt)
+            ),
+        )
+
+        return self._post_process_imported_relative_allele(
+            relative_allele, position.anchor_positions, do_normalize, rle_seq_limit
+        )
+
+    def _post_process_imported_relative_allele(
+        self,
+        relative_allele: models.RelativeAllele,
+        anchor_positions: tuple[int, int],
+        do_normalize: bool,
+        rle_seq_limit: int | None | TranslationDefault,
+    ) -> models.RelativeAllele:
+        """Normalize before assigning identifiers to the relative allele and its locations.
+
+        :param relative_allele: Imported relative allele with inline locations.
+        :param anchor_positions: Genomic junction boundaries in transcript order.
+        :param do_normalize: Whether to normalize the base edit and select an anchor.
+        :param rle_seq_limit: Maximum retained RLE sequence length, None for no
+            limit, or USE_INSTANCE_DEFAULT for the instance setting.
+        :return: Processed relative allele with identifiers assigned when enabled.
+        :raises ValueError: If the genomic boundaries disagree with the mapped offsets.
+        :raises DataProxyValidationError: If the base interval is out of bounds.
+        """
+        if do_normalize:
+            if rle_seq_limit is USE_INSTANCE_DEFAULT:
+                rle_seq_limit = self.rle_seq_limit
+
+            relative_allele = normalize(
+                relative_allele,
+                self.data_proxy,
+                anchor_positions=anchor_positions,
+                rle_seq_limit=rle_seq_limit,
+            )
+
+        if self.identify:
+            # The mapped SequenceOffsetLocation contributes to the relative
+            # location's digest but has no GA4GH identifier of its own.
+            relative_location = relative_allele.relativeLocation
+            if isinstance(relative_location, models.RelativeSequenceLocation):
+                ga4gh_identify(relative_location.baseSequenceLocation)
+                ga4gh_identify(relative_location)
+
+            ga4gh_identify(relative_allele)
+
+        return relative_allele
 
 
 class CnvTranslator(_Translator):

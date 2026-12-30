@@ -27,6 +27,8 @@ Coding coordinates pass through c_to_n on import and n_to_c on export.
 
 import logging
 import re
+from dataclasses import dataclass
+from itertools import pairwise
 from types import TracebackType
 from typing import Literal, Self, TypeGuard
 
@@ -38,6 +40,9 @@ import hgvs.normalizer
 import hgvs.parser
 import hgvs.posedit
 import hgvs.variantmapper
+from hgvs.alignmentmapper import AlignmentMapper
+from hgvs.enums import ValidationLevel
+from hgvs.exceptions import HGVSError
 from hgvs.sequencevariant import SequenceVariant as HgvsSequenceVariant
 
 from ga4gh.vrs import models
@@ -56,6 +61,22 @@ _HgvsPos = (
     | hgvs.location.Interval
 )
 _VrsPos = int | models.Range | None
+
+
+@dataclass(frozen=True)
+class _IntronicPosition:
+    """Inter-residue coordinates of a substitution before VRS normalization.
+
+    The genomic start identifies the affected residue. The transcript anchor
+    has two genomic positions ordered from the preceding to the following exon.
+    """
+
+    genomic_accession: str
+    start: int
+    anchor: int
+    anchor_positions: tuple[int, int]
+    orientation: models.AnchorOrientation
+    offset_start: int
 
 
 def _is_uncertain_range(pos: _HgvsPos) -> TypeGuard[hgvs.location.Interval]:
@@ -335,6 +356,150 @@ class HgvsTools:
         return (
             isinstance(start, hgvs.location.BaseOffsetPosition) and start.is_intronic
         ) or (isinstance(end, hgvs.location.BaseOffsetPosition) and end.is_intronic)
+
+    def _genomic_accession(self, tx_ac: str, assembly_name: str) -> str:
+        """Select the unique chromosomal Splign alignment on an assembly.
+
+        :param tx_ac: Transcript accession with version.
+        :param assembly_name: Assembly to search.
+        :return: Genomic RefSeq accession with version.
+        :raises ValueError: If the assembly is unknown or the alignment is missing or ambiguous.
+        :raises HGVSError: If UTA cannot retrieve the mapping options.
+        """
+        try:
+            assembly = self.uta_conn.get_assembly_map(assembly_name)
+        except FileNotFoundError as exc:
+            msg = f"Unknown assembly: {assembly_name}"
+            raise ValueError(msg) from exc
+
+        # A transcript can align to several assemblies and alternate contigs.
+        # Keep only chromosomal RefSeq accessions on the requested assembly.
+        candidates = {
+            option["alt_ac"]
+            for option in self.uta_conn.get_tx_mapping_options(tx_ac)
+            if option["alt_aln_method"] == "splign"
+            and option["alt_ac"].startswith("NC_")
+            and option["alt_ac"] in assembly
+        }
+
+        if not candidates:
+            msg = f"No chromosomal Splign alignment for {tx_ac} on {assembly_name}"
+            raise ValueError(msg)
+
+        if len(candidates) > 1:
+            msg = (
+                f"Multiple chromosomal Splign alignments for {tx_ac} on {assembly_name}: "
+                f"{', '.join(sorted(candidates))}"
+            )
+            raise ValueError(msg)
+
+        return candidates.pop()
+
+    def _splice_anchors(self, mapper: AlignmentMapper, anchor: int) -> tuple[int, int]:
+        """Find both genomic boundaries of the intron at a transcript junction.
+
+        :param mapper: Transcript-to-genome alignment used for projection.
+        :param anchor: Inter-residue position on the transcript.
+        :return: Genomic inter-residue positions in transcript order.
+        :raises ValueError: If the junction is absent or inconsistent.
+        :raises HGVSError: If UTA cannot retrieve the exons.
+        """
+        exons = self.uta_conn.get_tx_exons(
+            mapper.tx_ac, mapper.alt_ac, mapper.alt_aln_method
+        )
+
+        # UTA caches exons in genomic order. Sort a copy in transcript order.
+        for previous, following in pairwise(
+            sorted(exons, key=lambda exon: exon["ord"])
+        ):
+            if previous["tx_end_i"] != anchor or following["tx_start_i"] != anchor:
+                continue
+
+            if not previous["alt_strand"] == following["alt_strand"] == mapper.strand:
+                break
+
+            if mapper.strand == 1 and previous["alt_end_i"] < following["alt_start_i"]:
+                return previous["alt_end_i"], following["alt_start_i"]
+
+            # On the minus strand the transcript leaves the preceding exon at
+            # its genomic start and enters the following exon at its genomic end.
+            if mapper.strand == -1 and previous["alt_start_i"] > following["alt_end_i"]:
+                return previous["alt_start_i"], following["alt_end_i"]
+
+            break
+
+        msg = f"No valid splice junction at {mapper.tx_ac} position {anchor} on {mapper.alt_ac}"
+        raise ValueError(msg)
+
+    def map_intronic_substitution(
+        self, sv: HgvsSequenceVariant, assembly_name: str
+    ) -> _IntronicPosition:
+        """Project a precise intronic substitution without replacing its stated reference.
+
+        :param sv: Parsed coding or noncoding transcript variant.
+        :param assembly_name: Assembly used to select the genomic alignment.
+        :return: Genomic start, transcript junction and both genomic anchor positions.
+        :raises ValueError: If the variant is unsupported or cannot be mapped uniquely
+            to a single intron.
+        """
+        if (
+            sv.type not in {"c", "n"}
+            or self.get_edit_type(sv) != "sub"
+            or sv.posedit.uncertain
+            or sv.posedit.edit.uncertain
+            or sv.posedit.pos.is_uncertain
+            or not self.is_intronic(sv)
+            or sv.posedit.pos.start != sv.posedit.pos.end
+        ):
+            msg = "Expected a precise intronic c. or n. single-nucleotide substitution"
+            raise ValueError(msg)
+
+        level, message = sv.validate()
+        if level == ValidationLevel.ERROR:
+            raise ValueError(message)
+
+        try:
+            genomic_ac = self._genomic_accession(sv.ac, assembly_name)
+
+            # Map coordinates alone. VariantMapper can replace a mismatched
+            # reference before the translator validates the submitted base.
+            mapper = AlignmentMapper(self.uta_conn, sv.ac, genomic_ac, "splign")
+            pos = sv.posedit.pos
+            tx_pos = mapper.c_to_n(pos) if sv.type == "c" else pos
+
+            # HGVS +1 starts at the donor boundary. HGVS -1 ends at the
+            # acceptor boundary, just before the first residue of the next exon.
+            offset = tx_pos.start.offset
+            if offset > 0:
+                orientation = models.AnchorOrientation.LEFT
+                anchor = tx_pos.start.base
+                offset_start = offset - 1
+            else:
+                orientation = models.AnchorOrientation.RIGHT
+                anchor = tx_pos.start.base - 1
+                offset_start = offset
+
+            anchors = self._splice_anchors(mapper, anchor)
+            genomic_pos = mapper.n_to_g(tx_pos)
+        except HGVSError as exc:
+            msg = f"Cannot map {sv} on {assembly_name}: {exc}"
+            raise ValueError(msg) from exc
+
+        # A gap in the exon alignment can make a precise input ambiguous.
+        if genomic_pos.is_uncertain or genomic_pos.start != genomic_pos.end:
+            msg = f"Cannot project {sv} to a single residue on {genomic_ac}"
+            raise ValueError(msg)
+
+        # An offset can project beyond the intron even at a valid junction.
+        # Compare in genomic order while preserving transcript order for normalization.
+        start = genomic_pos.start.base - 1
+        if not min(anchors) <= start < max(anchors):
+            msg = f"Position {sv} falls outside the intron on {genomic_ac}"
+            raise ValueError(msg)
+
+        return _IntronicPosition(
+            genomic_ac, start, anchor, anchors, orientation, offset_start
+        )
 
     def get_edit_type(self, sv: HgvsSequenceVariant | None) -> str | None:
         """Safely extract ``type`` property from SequenceVariant
