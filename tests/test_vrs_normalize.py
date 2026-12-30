@@ -1,3 +1,5 @@
+"""Test normalization through the public VRS API."""
+
 import re
 
 import pytest
@@ -947,15 +949,18 @@ BOUNDS_SEQ_LEN = 4560
 def _bounds_allele(
     start: int | list[int | None], end: int | list[int | None], sequence: str
 ) -> models.Allele:
+    """Build a literal allele with integer or range coordinates in the test SeqRepo."""
     return models.Allele(
         location=models.SequenceLocation(
             sequenceReference=models.SequenceReference(
                 refgetAccession=BOUNDS_REFGET_AC
             ),
-            start=start,
-            end=end,
+            start=models.Range(start) if isinstance(start, list) else start,
+            end=models.Range(end) if isinstance(end, list) else end,
         ),
-        state=models.LiteralSequenceExpression(sequence=sequence),
+        state=models.LiteralSequenceExpression(
+            sequence=models.sequenceString(sequence)
+        ),
     )
 
 
@@ -1025,10 +1030,23 @@ def test_normalize_rle_smallest_subunit(rest_dataproxy: SeqRepoRESTDataProxy) ->
             start=1007183,
             end=1007183,
         ),
-        state=models.LiteralSequenceExpression(sequence="GTGT"),
+        state=models.LiteralSequenceExpression(sequence=models.sequenceString("GTGT")),
     )
+
     normalized = normalize(allele, rest_dataproxy, rle_seq_limit=None)
+
+    assert isinstance(normalized.location, models.SequenceLocation)
     assert (normalized.location.start, normalized.location.end) == (1007173, 1007183)
     assert normalized.state == models.ReferenceLengthExpression(
-        length=14, repeatSubunitLength=2, sequence="GT" * 7
+        length=14, repeatSubunitLength=2, sequence=models.sequenceString("GT" * 7)
     )
+
+
+def test_normalize_cis_phased_block() -> None:
+    """Block normalization still sorts members by digest in place."""
+    members = [_bounds_allele(1, 2, "A"), _bounds_allele(3, 4, "C")]
+    ordered = sorted(members, key=lambda member: member.get_or_create_digest())
+    block = models.CisPhasedBlock(members=list(reversed(ordered)))
+
+    assert normalize(block) is block
+    assert block.members == ordered
