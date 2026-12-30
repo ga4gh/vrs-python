@@ -294,6 +294,23 @@ def _set_location_from_interval(
     allele.location.end = _get_new_allele_location_pos(ival[1], end_pos_type)
 
 
+def _update_computed_identifiers(allele: models.Allele) -> None:
+    """Recompute the digests and GA4GH identifiers of a normalized Allele in place.
+
+    They were copied from the input, so they belong to its location and state. Fields
+    that aren't set stay unset, and an ``id`` that isn't a GA4GH computed identifier is
+    kept.
+
+    :param allele: normalized copy of the input Allele
+    """
+    # The digest of an Allele includes the digest of its location: location first
+    for vo in (allele.location, allele):
+        if vo.digest is not None:
+            vo.digest = vo.compute_digest(store=False)
+        if vo.has_valid_ga4gh_id():
+            vo.id = vo.compute_ga4gh_identifier(store=False)
+
+
 def denormalize_reference_length_expression(
     ref_seq: str,
     repeat_subunit_length: int,
@@ -385,7 +402,9 @@ def normalize(vo, data_proxy: _DataProxy | None = None, **kwargs):
     :keyword rle_seq_limit: If RLE is set as the new state, set the limit for the length
         of the `sequence`. To exclude `state.sequence`, set to 0.
     :return: normalized object, or unmodified input object if the normalization algorithm
-        does not provide normalization steps for the given type.
+        does not provide normalization steps for the given type. In a normalized copy of
+        an Allele, the digests and GA4GH identifiers that were set on the input or on its
+        location are recomputed.
     :raise TypeError: if given object isn't a pydantic.BaseModel
     """
     if not is_pydantic_instance(vo):
@@ -395,7 +414,10 @@ def normalize(vo, data_proxy: _DataProxy | None = None, **kwargs):
 
     if vo_type in handlers:
         handler = handlers[vo_type]
-        return handler(vo, data_proxy, **kwargs)
+        normalized = handler(vo, data_proxy, **kwargs)
+        if vo_type == "Allele" and normalized is not vo:
+            _update_computed_identifiers(normalized)
+        return normalized
 
     # No handler for vo_type; pass-through unchanged
     return vo
