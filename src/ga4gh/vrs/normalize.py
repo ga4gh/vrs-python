@@ -24,13 +24,26 @@ Given an inline literal Allele and a data proxy serving its reference::
 A positive limit retains the complete sequence only if it fits. Use the original
 literal input for each call: existing RLE states are returned unchanged.
 
-For a ``RelativeAllele``, use the alignment to supply the two inter-residue
-positions on the base sequence in mapped left-to-right order::
+VRS requires comparing both sides of a ``RelativeAllele`` junction after
+normalizing the base allele. The object records offsets for only one side.
+Supply both base positions from the alignment used to construct the allele.
+The normalizer chooses which side to use.
 
-    result = normalize(relative_allele, data_proxy, anchor_positions=(100, 1350))
+For a splice junction, find the two exons flanking the transcript coordinate
+``mappedSequenceLocation.anchor``. Use the genomic inter-residue boundaries
+facing the intron, in transcript order. For example, suppose the aligned
+exons span ``[100, 200)`` and ``[350, 450)`` on the genome.
+
+* On the forward strand, the transcript leaves the first exon at 200 and enters
+  the next at 350. Pass ``anchor_positions=(200, 350)``.
+* On the reverse strand, the transcript leaves the higher-coordinate exon at 350
+  and enters the next at 200. Pass ``anchor_positions=(350, 200)``.
+
+For the reverse-strand example::
+
+    result = normalize(relative_allele, data_proxy, anchor_positions=(350, 200))
     mapped = result.relativeLocation.mappedSequenceLocation
 
-Keep the positions in descending order for a reverse-strand alignment.
 Normalization updates ``mapped.anchorOrientation``, ``mapped.offsetStart`` and
 ``mapped.offsetEnd`` while preserving the junction coordinate ``mapped.anchor``.
 
@@ -663,8 +676,13 @@ def normalize(
     """Normalize a VRS object by type.
 
     For a ``RelativeAllele``, provide inline locations, integer coordinates and
-    offsets, and literal states on both sequences. Without ``anchor_positions``,
-    normalization logs a warning and returns the input unchanged.
+    offsets, and literal states on both sequences.
+
+    VRS specifies how to select the anchor and leaves the alignment source
+    to the implementation. For a splice junction, pass the genomic boundaries
+    on either side of the intron in transcript order. Keep them in descending
+    order on the reverse strand. If ``anchor_positions`` is omitted, this
+    function logs a warning and returns the input unchanged.
 
     :param vo: VRS object to normalize.
     :param data_proxy: Sequence proxy for Allele and RelativeAllele.
