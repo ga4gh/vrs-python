@@ -163,7 +163,7 @@ class PathOrDash(click.ParamType):
     "-s",
     is_flag=True,
     default=False,
-    help="Suppress messages printed to stdout",
+    help="Suppress messages printed to stderr",
 )
 def _annotate_vcf_cli(
     vcf_in: Path | str,
@@ -218,7 +218,7 @@ def _annotate_vcf_cli(
     except VcfAnnotatorArgsError:
         msg = "No VCF, PKL, or NDJSON output path provided -- must set at least one of --vcf-out, --pkl-out, or --ndjson-out"
         if not silent:
-            click.echo(msg)
+            click.echo(msg, err=True)
         _logger.exception(msg)
         exit(1)
 
@@ -226,4 +226,4 @@ def _annotate_vcf_cli(
     msg = f"VCF Annotator finished in {(end - start):.5f} seconds"
     _logger.info(msg)
     if not silent:
-        click.echo(msg)
+        click.echo(msg, err=True)
