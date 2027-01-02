@@ -321,6 +321,12 @@ class AbstractVcfAnnotator(abc.ABC):
 
                 if output_vcf_path and vcf_out:
                     for k in additional_info_fields:
+                        if not vrs_field_data[k.value]:
+                            # No values if there's no ALT and REF is skipped. pysam
+                            # writes an empty list as -127 for Integer fields and as a
+                            # bare flag for String fields, so leave the field out.
+                            record.info.pop(k.value, None)
+                            continue
                         # pysam correctly converts None → "." for Integer/Float
                         # INFO fields, but for String fields it converts None →
                         # "" (empty bytes), violating the VCF spec.  Work around
