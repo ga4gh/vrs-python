@@ -9,7 +9,11 @@ from pathlib import Path
 import pysam
 import pytest
 
-from ga4gh.vrs.dataproxy import DataProxyValidationError, SeqRepoRESTDataProxy
+from ga4gh.vrs.dataproxy import (
+    DataProxyValidationError,
+    SeqRepoRESTDataProxy,
+    _DataProxy,
+)
 from ga4gh.vrs.extras.annotator.vcf import (
     VcfAnnotator,
     VcfAnnotatorAbortError,
@@ -423,3 +427,101 @@ def test_annotate_vcf_abort(
     assert len(variants) == 1
     assert variants[0].pos == 100210778
     assert len(variants[0].info["VRS_Allele_IDs"]) == 2
+
+
+class _StubDataProxy(_DataProxy):
+    """Dataproxy serving one short, made-up sequence as chromosome 1"""
+
+    sequence = "ACGTACGTAC"
+
+    def get_sequence(
+        self,
+        identifier: str,  # noqa: ARG002
+        start: int | None = None,
+        end: int | None = None,
+    ) -> str:
+        return self.sequence[start:end]
+
+    def get_metadata(self, identifier: str) -> dict:  # noqa: ARG002
+        return {
+            "length": len(self.sequence),
+            "aliases": ["GRCh38:1", "ga4gh:SQ.IIB53T8CNeJJdUqzn9V_JnRtQadwWCbl"],
+        }
+
+
+@pytest.mark.parametrize("suffix", ["vcf", "vcf.gz", "bcf"])
+@pytest.mark.parametrize("vrs_attributes", [True, False])
+@pytest.mark.parametrize("compute_for_ref", [True, False])
+def test_annotate_vcf_no_alt(
+    tmp_path: Path, compute_for_ref: bool, vrs_attributes: bool, suffix: str
+):
+    """Test that a record without an ALT gets no VRS INFO fields if REF is skipped,
+    and that its other INFO fields and the other records aren't affected
+    """
+    input_vcf = tmp_path / "input.vcf"
+    input_vcf.write_text(
+        "##fileformat=VCFv4.2\n"
+        "##contig=<ID=1,length=10>\n"
+        '##INFO=<ID=DP,Number=1,Type=Integer,Description="Depth">\n'
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+        "1\t3\t.\tG\t.\t.\t.\tDP=5\n"
+        "1\t4\t.\tT\t*,A\t.\t.\tDP=6\n"
+    )
+    output_vcf = tmp_path / f"output.{suffix}"
+
+    VcfAnnotator(_StubDataProxy()).annotate(
+        input_vcf,
+        output_vcf,
+        vrs_attributes=vrs_attributes,
+        compute_for_ref=compute_for_ref,
+    )
+
+    with pysam.VariantFile(str(output_vcf)) as vcf:
+        no_alt, star_and_alt = (dict(record.info) for record in vcf)
+
+    vrs_fields = {"VRS_Allele_IDs"}
+    if vrs_attributes:
+        vrs_fields |= {
+            "VRS_Starts",
+            "VRS_Ends",
+            "VRS_States",
+            "VRS_Lengths",
+            "VRS_RepeatSubunitLengths",
+        }
+
+    assert no_alt["DP"] == 5
+    if compute_for_ref:
+        assert no_alt.keys() == {"DP"} | vrs_fields
+        assert len(no_alt["VRS_Allele_IDs"]) == 1
+    else:
+        assert no_alt.keys() == {"DP"}
+
+    # A "*" allele still gets a missing value, so values stay aligned with the alleles
+    assert star_and_alt.keys() == {"DP"} | vrs_fields
+    assert star_and_alt["VRS_Allele_IDs"][-2] == "."
+    assert star_and_alt["VRS_Allele_IDs"][-1].startswith("ga4gh:VA.")
+    if vrs_attributes:
+        assert star_and_alt["VRS_Starts"] == (
+            (3, None, 3) if compute_for_ref else (None, 3)
+        )
+
+
+def test_annotate_vcf_no_alt_replaces_undeclared_field(tmp_path: Path):
+    """Test that a VRS value already on a record without an ALT doesn't survive, in an
+    input whose header doesn't declare the VRS fields
+    """
+    input_vcf = tmp_path / "input.vcf"
+    input_vcf.write_text(
+        "##fileformat=VCFv4.2\n"
+        "##contig=<ID=1,length=10>\n"
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+        "1\t3\t.\tG\t.\t.\t.\tVRS_Allele_IDs=ga4gh:VA.old\n"
+    )
+    output_vcf = tmp_path / "output.vcf"
+
+    VcfAnnotator(_StubDataProxy()).annotate(
+        input_vcf, output_vcf, compute_for_ref=False
+    )
+
+    with pysam.VariantFile(str(output_vcf)) as vcf:
+        assert [dict(record.info) for record in vcf] == [{}]

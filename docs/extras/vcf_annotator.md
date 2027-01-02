@@ -62,7 +62,7 @@ GA4GH_VRS_RLE_SEQ_LIMIT=100 vrs-annotate vcf --vrs-attributes --vcf-out=out.vcf 
 >The assembly that the `vcf-in` data uses. [default: GRCh38]
 
 `--skip-ref`
->Skip VRS computation for REF alleles.
+>Skip VRS computation for REF alleles. Records without an ALT allele then get no VRS INFO fields.
 
 `--require-validation`
 >Require validation checks to pass in order to return a VRS object
